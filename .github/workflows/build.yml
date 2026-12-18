@@ -1,0 +1,139 @@
+name: Build Windows app
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Unpack bootstrapped source
+        if: hashFiles('bootstrap/part-*.txt') != ''
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $parts = Get-ChildItem bootstrap/part-*.txt | Sort-Object Name
+          $sb = New-Object System.Text.StringBuilder
+          foreach ($p in $parts) {
+            $text = (Get-Content -Raw -LiteralPath $p.FullName) -replace '\s', ''
+            [void]$sb.Append($text)
+          }
+          $bytes = [Convert]::FromBase64String($sb.ToString())
+          $expected = "5663b9e6885f3e93aa25ea3bc0299f767e163a08754691af5bd2851e50a7f797"
+          $sha = [BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash($bytes)).Replace("-", "").ToLowerInvariant()
+          if ($sha -ne $expected) { throw "Source archive hash mismatch: $sha" }
+          $archive = Join-Path $env:RUNNER_TEMP "source.tar.xz"
+          [IO.File]::WriteAllBytes($archive, $bytes)
+          tar.exe -xf $archive -C .
+          if ($LASTEXITCODE -ne 0) {
+            Write-Host "tar.exe failed, falling back to Python tarfile"
+            python -c "import tarfile; t = tarfile.open(r'$archive'); t.extractall('.'); t.close()"
+            if ($LASTEXITCODE -ne 0) { throw "Archive extraction failed" }
+          }
+          if (-not (Test-Path package.json)) { throw "Unpack did not produce package.json" }
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt
+
+      - name: Cache Rust build
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+
+      - name: Install npm dependencies
+        shell: bash
+        run: |
+          npm install --no-audit --no-fund 2>&1 | tee npm-install.log
+          exit ${PIPESTATUS[0]}
+
+      - name: Finalize bootstrapped source
+        if: hashFiles('bootstrap/part-*.txt') != ''
+        shell: pwsh
+        run: |
+          npx tauri icon app-icon.svg
+          if ($LASTEXITCODE -ne 0) { throw "Icon generation failed" }
+          Remove-Item -Recurse -Force bootstrap
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Add Square Desktop source [skip ci]"
+          git push origin HEAD:main
+
+      - name: Frontend unit tests
+        shell: bash
+        run: |
+          npm test 2>&1 | tee frontend-test.log
+          exit ${PIPESTATUS[0]}
+
+      - name: Frontend typecheck and build
+        shell: bash
+        run: |
+          npm run build 2>&1 | tee frontend-build.log
+          exit ${PIPESTATUS[0]}
+
+      - name: Rust format check
+        working-directory: src-tauri
+        shell: bash
+        run: |
+          cargo fmt --check 2>&1 | tee ../rust-fmt.log
+          exit ${PIPESTATUS[0]}
+
+      - name: Rust unit tests
+        working-directory: src-tauri
+        shell: bash
+        run: |
+          cargo test 2>&1 | tee ../rust-test.log
+          exit ${PIPESTATUS[0]}
+
+      - name: Build Tauri app and NSIS installer
+        shell: bash
+        run: |
+          npm run tauri build 2>&1 | tee tauri-build.log
+          exit ${PIPESTATUS[0]}
+
+      - name: Stage artifacts
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force staging | Out-Null
+          Copy-Item "src-tauri/target/release/square-desktop.exe" "staging/Square-Desktop-1.0.0-portable.exe"
+          $setup = Get-ChildItem "src-tauri/target/release/bundle/nsis/*-setup.exe" | Select-Object -First 1
+          if (-not $setup) { throw "NSIS installer was not produced" }
+          Copy-Item $setup.FullName "staging/Square-Desktop-1.0.0-setup.exe"
+          Get-ChildItem staging | Format-Table Name, Length
+
+      - name: Upload Windows artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: square-desktop-windows-x64
+          path: staging/*
+          if-no-files-found: error
+
+      - name: Upload build logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-logs
+          path: |
+            npm-install.log
+            frontend-test.log
+            frontend-build.log
+            rust-fmt.log
+            rust-test.log
+            tauri-build.log
+          if-no-files-found: ignore
