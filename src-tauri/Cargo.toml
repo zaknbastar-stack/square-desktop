@@ -1,0 +1,46 @@
+[package]
+name = "square-desktop"
+version = "1.0.0"
+description = "Square Desktop - a native Windows music player with first-class lyrics"
+authors = ["Square Desktop"]
+edition = "2021"
+rust-version = "1.80"
+
+[lib]
+name = "square_desktop_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[[bin]]
+name = "square-desktop"
+path = "src/main.rs"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["protocol-asset"] }
+tauri-plugin-dialog = "2"
+tauri-plugin-opener = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "io-util", "time", "sync"] }
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls", "gzip", "brotli", "deflate"] }
+rusqlite = { version = "0.37", features = ["bundled"] }
+lofty = "0.22"
+walkdir = "2"
+sha2 = "0.10"
+base64 = "0.22"
+rand = "0.8"
+url = "2"
+quick-xml = "0.38"
+futures = "0.3"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_UI_WindowsAndMessaging", "Win32_UI_Input_KeyboardAndMouse"] }
+
+[profile.release]
+panic = "abort"
+codegen-units = 1
+lto = true
+opt-level = "s"
+strip = true

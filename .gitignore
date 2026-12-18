@@ -1,0 +1,10 @@
+node_modules/
+dist/
+src-tauri/target/
+src-tauri/gen/
+backup/
+staging/
+*.log
+.DS_Store
+.vite/
+coverage/
