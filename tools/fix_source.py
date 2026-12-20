@@ -80,7 +80,9 @@ FIXES = {
 def main() -> int:
     for rel, pairs in FIXES.items():
         path = ROOT / rel
-        text = path.read_bytes().decode("utf-8")
+        raw = path.read_bytes().decode("utf-8")
+        crlf = "\r\n" in raw
+        text = raw.replace("\r\n", "\n")
         for old, new in pairs:
             count = text.count(old)
             if count != 1:
@@ -88,6 +90,8 @@ def main() -> int:
                 print(f"{rel}: expected 1 match, found {count}: {first!r}")
                 return 1
             text = text.replace(old, new)
+        if crlf:
+            text = text.replace("\n", "\r\n")
         path.write_bytes(text.encode("utf-8"))
         print(f"patched {rel}")
     return 0
