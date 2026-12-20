@@ -1,4 +1,4 @@
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -6,7 +6,6 @@ use rusqlite::{params, Connection, OptionalExtension};
 use sha2::{Digest, Sha256};
 use walkdir::WalkDir;
 
-use crate::db;
 use crate::lrc;
 use crate::models::{
     now_ms, Album, Artist, CollectionDetail, LibraryOverview, Playlist, ScanResult, Track,
@@ -90,7 +89,7 @@ fn read_track(
     track.title = file_name.clone();
     track.artist = "Unknown Artist".to_string();
     track.album = "Unknown Album".to_string();
-    track.local_path = Some(path_string);
+    track.local_path = Some(path_string.clone());
     track.added_at = Some(now_ms());
 
     let mut embedded_lyrics: Option<String> = None;
@@ -376,7 +375,7 @@ pub fn scan_paths(state: &AppState, paths: Vec<String>) -> Result<ScanResult, St
                 ref existing_id,
                 existing_mtime,
                 _,
-                existing_artwork,
+                ref existing_artwork,
                 ref existing_folder,
             )) = existing
             {

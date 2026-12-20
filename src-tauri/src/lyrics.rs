@@ -324,16 +324,18 @@ fn lrclib_error(status: StatusCode, body: &str) -> String {
 }
 
 async fn lrclib_get_exact(state: &AppState, track: &Track) -> Result<Option<Value>, String> {
-    let mut serializer = form_urlencoded::Serializer::new(String::new());
-    serializer.append_pair("track_name", track.title.trim());
-    serializer.append_pair("artist_name", primary_artist(&track.artist));
-    if !track.album.trim().is_empty() {
-        serializer.append_pair("album_name", track.album.trim());
-    }
-    if track.duration_ms > 0 {
-        serializer.append_pair("duration", &(track.duration_ms / 1000).to_string());
-    }
-    let url = format!("{LRCLIB_BASE}/api/get?{}", serializer.finish());
+    let url = {
+        let mut serializer = form_urlencoded::Serializer::new(String::new());
+        serializer.append_pair("track_name", track.title.trim());
+        serializer.append_pair("artist_name", primary_artist(&track.artist));
+        if !track.album.trim().is_empty() {
+            serializer.append_pair("album_name", track.album.trim());
+        }
+        if track.duration_ms > 0 {
+            serializer.append_pair("duration", &(track.duration_ms / 1000).to_string());
+        }
+        format!("{LRCLIB_BASE}/api/get?{}", serializer.finish())
+    };
     let response = state
         .http
         .get(&url)

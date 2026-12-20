@@ -967,18 +967,14 @@ pub async fn artist_detail(state: &AppState, id: &str) -> Result<CollectionDetai
     let artist_value = api_get(state, &format!("/artists/{}", encode(artist_id))).await?;
     let artist = parse_artist(&artist_value)
         .ok_or_else(|| "Spotify returned an invalid artist.".to_string())?;
-    let albums_future = api_get(
-        state,
-        &format!(
-            "/artists/{}/albums?include_groups=album,single&limit=20",
-            encode(artist_id)
-        ),
+    let albums_path = format!(
+        "/artists/{}/albums?include_groups=album,single&limit=20",
+        encode(artist_id)
     );
+    let albums_future = api_get(state, &albums_path);
     let search_query = format!("artist:\"{}\"", artist.name.replace('"', " "));
-    let tracks_future = api_get(
-        state,
-        &format!("/search?q={}&type=track&limit=10", encode(&search_query)),
-    );
+    let tracks_path = format!("/search?q={}&type=track&limit=10", encode(&search_query));
+    let tracks_future = api_get(state, &tracks_path);
     let (albums_res, tracks_res) = tokio::join!(albums_future, tracks_future);
     let mut notice_parts: Vec<String> = Vec::new();
     let mut albums: Vec<Album> = Vec::new();
