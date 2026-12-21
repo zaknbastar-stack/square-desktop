@@ -20,6 +20,9 @@ EXPECTED_PARTS = {
     "part-09.b64": "af747dac000a3ff1b86bbe2c11de100ec57a8675",
     "part-10.b64": "74299f391ff46a7ada0e4831346cb03692e45285",
 }
+# The workflow token is not allowed to update workflow files, so keep the
+# existing workflow (the update's cosmetic workflow rename is skipped).
+SKIP_FILES = {".github/workflows/build.yml"}
 
 
 def blob_sha(text):
@@ -61,6 +64,8 @@ with tarfile.open(fileobj=io.BytesIO(tar_bytes), mode="r:") as tf:
             or ":" in name
         ):
             sys.exit(f"Refusing unsafe archive member: {name}")
+        if name in SKIP_FILES:
+            continue
         data = tf.extractfile(member).read()
         target = pathlib.Path(".") / name
         target.parent.mkdir(parents=True, exist_ok=True)
