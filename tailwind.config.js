@@ -4,6 +4,12 @@ export default {
   theme: {
     extend: {
       colors: {
+        ink: {
+          950: "#07080a",
+          900: "#0c0e11",
+          850: "#121519",
+          800: "#181b20",
+        },
         spotify: {
           green: "#1ed760",
           greenBright: "#1fdf64",
@@ -23,8 +29,9 @@ export default {
       },
       boxShadow: {
         card: "0 8px 24px rgba(0,0,0,.5)",
-        popover: "0 16px 48px rgba(0,0,0,.65), 0 0 0 1px rgba(255,255,255,.06)",
-        glow: "0 0 32px rgba(30,215,96,.22)",
+        popover: "0 24px 64px rgba(0,0,0,.72), 0 0 0 1px rgba(255,255,255,.06)",
+        glow: "0 0 32px rgba(30,215,96,.26)",
+        dock: "0 22px 54px rgba(0,0,0,.5)",
       },
       keyframes: {
         "slide-up": {

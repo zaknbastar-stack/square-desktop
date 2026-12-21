@@ -7,6 +7,7 @@ import { useLyricsStore } from './store/useLyricsStore';
 import { LeftSidebar } from './components/LeftSidebar';
 import { TopBar } from './components/TopBar';
 import { PlayerBar } from './components/PlayerBar';
+import { NowPlaying } from './components/NowPlaying';
 import { LyricsPanel } from './components/lyrics/LyricsPanel';
 import { FullscreenLyrics } from './components/lyrics/FullscreenLyrics';
 import { LyricsSearchModal } from './components/lyrics/LyricsSearchModal';
@@ -85,6 +86,7 @@ export default function App() {
   const settings = useAppStore((s) => s.settings);
   const view = useAppStore((s) => s.history[s.historyIndex] ?? ({ name: 'home' } as View));
   const historyIndex = useAppStore((s) => s.historyIndex);
+  const nowPlayingOpen = useAppStore((s) => s.nowPlayingOpen);
 
   const currentTrackId = usePlayerStore((s) => s.queue[s.currentIndex]?.id ?? null);
   const lyricsStatus = useLyricsStore((s) => s.status);
@@ -256,6 +258,9 @@ export default function App() {
           if (lyrics.fullscreen) {
             event.preventDefault();
             lyrics.setFullscreen(false);
+          } else if (app.nowPlayingOpen) {
+            event.preventDefault();
+            app.closeNowPlaying();
           }
           break;
         case '?':
@@ -305,7 +310,7 @@ export default function App() {
 
   if (!initialized) {
     return (
-      <div className="flex h-screen w-screen flex-col items-center justify-center bg-black px-6 text-white">
+      <div className="app-shell flex h-screen w-screen flex-col items-center justify-center px-6 text-white">
         <div className="mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-spotify-green shadow-[0_0_40px_rgba(30,215,96,0.3)]">
           <span className="flex items-end gap-[3px]">
             <span className="h-2.5 w-[4px] rounded-sm bg-black" />
@@ -339,19 +344,25 @@ export default function App() {
   }
 
   return (
-    <div className="flex h-screen w-screen flex-col overflow-hidden bg-black text-white">
-      <div className="flex min-h-0 flex-1 gap-2 p-2 pb-1">
+    <div className="app-shell relative flex h-screen w-screen flex-col overflow-hidden text-white">
+      <div className="relative z-10 flex min-h-0 flex-1 gap-2.5 p-2.5 pb-1.5">
         <LeftSidebar />
-        <main className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-white/[0.04] bg-[#121212]">
+        <main className="glass-panel relative flex min-w-0 flex-1 flex-col overflow-hidden rounded-2xl">
           <TopBar />
           <div ref={scrollRef} className="page-scroll scroll-thin min-h-0 flex-1 overflow-y-auto">
-            {renderPage(view)}
+            <div key={JSON.stringify(view)} className="page-enter min-h-full">
+              {renderPage(view)}
+            </div>
           </div>
         </main>
         {settings.rightPanelOpen ? <LyricsPanel /> : null}
       </div>
 
+      {/* Persistent mini-player: stays mounted on every page */}
       <PlayerBar />
+
+      {/* Expanded Now Playing screen: opens above the shell, below the mini-player */}
+      {nowPlayingOpen ? <NowPlaying /> : null}
 
       {/* Overlays and dialogs */}
       <FullscreenLyrics />

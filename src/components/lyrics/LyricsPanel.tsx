@@ -48,9 +48,9 @@ export function LyricsPanel() {
   const sourceInfo = doc ? `${doc.sourceLabel} · ${originLabel(doc.origin)}` : '';
 
   return (
-    <aside className="flex h-full w-[340px] shrink-0 flex-col overflow-hidden rounded-xl border border-white/[0.06] bg-[#121212]">
+    <aside className="glass-panel flex h-full w-[344px] shrink-0 flex-col overflow-hidden rounded-2xl">
       {/* Header */}
-      <div className="flex items-center justify-between gap-2 px-4 pb-1 pt-3.5">
+      <div className="flex items-center justify-between gap-2 px-4 pb-1.5 pt-4">
         <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.16em] text-spotify-muted">
           <MicVocal size={14} />
           Lyrics
@@ -69,7 +69,7 @@ export function LyricsPanel() {
             {menuOpen ? (
               <>
                 <div className="fixed inset-0 z-30" onClick={closeMenus} aria-hidden="true" />
-                <div ref={menuRef} className="animate-scale-in absolute right-0 top-9 z-40 w-52 rounded-xl border border-white/10 bg-[#282828] p-1 shadow-popover">
+                <div ref={menuRef} className="animate-scale-in absolute right-0 top-9 z-40 w-52 rounded-xl border border-white/[0.08] bg-[#171a1f]/95 p-1 shadow-popover backdrop-blur-xl">
                   <button
                     type="button"
                     onClick={() => {
@@ -120,8 +120,8 @@ export function LyricsPanel() {
 
       {/* Current track */}
       {track ? (
-        <div className="flex items-center gap-3 px-4 pb-2.5 pt-1.5">
-          <Artwork item={track} className="h-11 w-11" rounded="rounded-md" />
+        <div className="flex items-center gap-3 px-4 pb-3 pt-2">
+          <Artwork item={track} className="h-12 w-12" rounded="rounded-xl" />
           <div className="min-w-0 flex-1">
             <div className="truncate text-sm font-bold leading-snug text-white" title={track.title}>
               {track.title}
@@ -139,7 +139,7 @@ export function LyricsPanel() {
         <div className="space-y-2 px-4 pb-2.5">
           <div className="flex flex-wrap items-center gap-1.5">
             <span
-              className="max-w-[190px] truncate rounded-md bg-white/[0.07] px-2 py-1 text-[11px] font-semibold text-white/85"
+              className="max-w-[190px] truncate rounded-md border border-white/[0.06] bg-white/[0.05] px-2 py-1 text-[11px] font-semibold text-white/85"
               title={sourceInfo}
             >
               {doc.sourceLabel}

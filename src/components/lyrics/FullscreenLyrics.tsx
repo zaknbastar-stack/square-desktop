@@ -61,7 +61,7 @@ export function FullscreenLyrics() {
   const progress = effectiveDuration > 0 ? clamp((currentTimeMs / effectiveDuration) * 100, 0, 100) : 0;
 
   return (
-    <div className="animate-fade-in fixed inset-0 z-[60] flex flex-col overflow-hidden bg-[#080808] text-white">
+    <div className="animate-fade-in fixed inset-0 z-[60] flex flex-col overflow-hidden bg-[#060708] text-white">
       {/* Blurred artwork backdrop */}
       <div className="pointer-events-none absolute inset-0 overflow-hidden">
         {background ? (
@@ -110,34 +110,34 @@ export function FullscreenLyrics() {
               label="Lyrics appearance"
               active={styleOpen}
               onClick={() => setStyleOpen((v) => !v)}
-              className="bg-white/[0.06]"
+              className="glass-chip"
             >
               <SlidersHorizontal size={16} />
             </IconButton>
             <LyricsStylePopover open={styleOpen} onClose={() => setStyleOpen(false)} />
           </div>
-          <IconButton label="Search lyrics manually" onClick={actions.search} className="bg-white/[0.06]">
+          <IconButton label="Search lyrics manually" onClick={actions.search} className="glass-chip">
             <Search size={16} />
           </IconButton>
-          <IconButton label="Edit lyrics and timestamps" onClick={actions.edit} disabled={!doc} className="bg-white/[0.06]">
+          <IconButton label="Edit lyrics and timestamps" onClick={actions.edit} disabled={!doc} className="glass-chip">
             <Pencil size={15} />
           </IconButton>
-          <IconButton label="Import lyrics file" onClick={() => void actions.importFile()} className="bg-white/[0.06]">
+          <IconButton label="Import lyrics file" onClick={() => void actions.importFile()} className="glass-chip">
             <Upload size={15} />
           </IconButton>
-          <IconButton label="Export lyrics as LRC" onClick={() => void actions.exportFile()} disabled={!doc} className="bg-white/[0.06]">
+          <IconButton label="Export lyrics as LRC" onClick={() => void actions.exportFile()} disabled={!doc} className="glass-chip">
             <Download size={15} />
           </IconButton>
-          <IconButton label="Reset to automatic lyrics" onClick={() => void actions.reset()} className="bg-white/[0.06]">
+          <IconButton label="Reset to automatic lyrics" onClick={() => void actions.reset()} className="glass-chip">
             <RotateCcw size={15} />
           </IconButton>
-          <IconButton label="Refresh lyrics" onClick={actions.refresh} disabled={status === 'loading'} className="bg-white/[0.06]">
+          <IconButton label="Refresh lyrics" onClick={actions.refresh} disabled={status === 'loading'} className="glass-chip">
             <RefreshCw size={15} className={status === 'loading' ? 'animate-spin' : ''} />
           </IconButton>
           <IconButton
             label="Exit full screen lyrics (Esc)"
             onClick={() => setFullscreen(false)}
-            className="bg-white/[0.1] text-white hover:bg-white/20"
+            className="glass-chip text-white"
           >
             <Minimize2 size={17} />
           </IconButton>
@@ -150,7 +150,7 @@ export function FullscreenLyrics() {
       </div>
 
       {/* Bottom transport */}
-      <div className="relative z-10 border-t border-white/[0.07] bg-black/35 px-6 py-4 backdrop-blur-md md:px-10">
+      <div className="relative z-10 border-t border-white/[0.07] bg-black/40 px-6 py-4 backdrop-blur-xl md:px-10">
         <div className="mx-auto w-full max-w-3xl">
           {error ? (
             <div className="mb-2 flex items-center justify-center gap-3 text-center text-xs text-amber-200/90" title={error}>
@@ -184,7 +184,7 @@ export function FullscreenLyrics() {
             </div>
           )}
           <div className="flex items-center justify-center gap-5">
-            <IconButton label="Previous track" onClick={() => previous()} className="bg-white/[0.06] text-white/80 hover:bg-white/15 hover:text-white" size="md">
+            <IconButton label="Previous track" onClick={() => previous()} className="glass-chip text-white/85 hover:text-white" size="md">
               <SkipBack size={20} fill="currentColor" />
             </IconButton>
             <button
@@ -201,7 +201,7 @@ export function FullscreenLyrics() {
                 <Play size={22} fill="currentColor" className="translate-x-[1px]" />
               )}
             </button>
-            <IconButton label="Next track" onClick={() => next(false)} className="bg-white/[0.06] text-white/80 hover:bg-white/15 hover:text-white" size="md">
+            <IconButton label="Next track" onClick={() => next(false)} className="glass-chip text-white/85 hover:text-white" size="md">
               <SkipForward size={20} fill="currentColor" />
             </IconButton>
           </div>

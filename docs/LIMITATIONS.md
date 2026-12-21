@@ -29,10 +29,17 @@
 
 - AMLL is matched by Spotify track ID only (tracks that have a Spotify ID).
 - Automatic matching is intentionally strict (title, primary artist equality,
-  duration within 10 seconds) to avoid wrong or cover lyrics.
+  duration within 10 seconds) to avoid wrong or cover lyrics. Validated results
+  are ranked automatically: word-synced, then synced/instrumental, then plain text;
+  ties use the match score and then provider order (AMLL, lrc.red, LRCLIB).
+- When no provider validates a result, the app automatically searches the public
+  catalogs and uses the best-scoring synced match. No source picker is shown. If
+  nothing suitable is found, the missing state offers manual search, import and
+  retry.
 - lrc.red, LRCLIB, Lyrics.ovh, AMLL and MyMemory are third-party services with their
   own availability and rate limits. Timeouts and failures are shown as messages.
-- Only positive lyrics results are cached. Manual search queries LRCLIB.
+- Only positive lyrics results are cached. Manual search queries lrc.red, AMLL TTML
+  DB and LRCLIB and lets the user pick any match.
 - MyMemory translations are limited to 80 lines per track, 480 characters per line
   and public API rate limits; partial results are reported and not cached.
 - Embedded line translations from providers are parsed but translation display in
@@ -58,9 +65,15 @@
 
 ## Verification status
 
-- Frontend: `tsc --noEmit`, `vite build` and 22 Vitest tests pass locally.
+- Frontend: `tsc --noEmit`, `vite build` and 29 Vitest tests pass locally. The
+  tests cover the player queue and transport, the playback session staying
+  untouched while navigating every view, the mini-player staying mounted on every
+  page, the Now Playing screen (artwork, transport, scrubbing, shuffle, repeat,
+  lyrics pane, queue, Escape) and automatic lyrics selection without a source
+  picker.
 - Rust: source is formatted (`cargo fmt --check` passes). Full compilation and
-  `cargo test` are run by the GitHub Actions Windows workflow because the original
-  machine's Smart App Control blocked locally built proc-macro DLLs.
+  `cargo test` (including the online-rank and public-candidate ranking tests) are
+  run by the GitHub Actions Windows workflow. Local `cargo check` is not possible
+  on the original machine because the GNU toolchain lacks `gcc.exe`/`dlltool.exe`.
 - The desktop UI has not been manually reviewed in a running Tauri window in this
-  environment; report any layout or playback issues found on first run.
+  environment; layout and visual polish should be checked on first run.

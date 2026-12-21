@@ -19,6 +19,7 @@ export const SHORTCUTS: ShortcutInfo[] = [
   { keys: ['Ctrl', 'K'], action: 'Go to Search from anywhere', group: 'Lyrics and navigation' },
   { keys: ['Ctrl', ','], action: 'Open Settings', group: 'Lyrics and navigation' },
   { keys: ['?'], action: 'Show this keyboard shortcut list', group: 'Lyrics and navigation' },
-  { keys: ['Esc'], action: 'Close a dialog, menu or full-screen lyrics', group: 'Lyrics and navigation' },
+  { keys: ['Esc'], action: 'Close a dialog, menu, full-screen lyrics or the Now Playing screen', group: 'Lyrics and navigation' },
+  { keys: ['Now Playing'], action: 'Open the expanded player from the mini-player artwork or the expand button', group: 'Playback' },
   { keys: ['Media keys'], action: 'Play/Pause, Next, Previous and Stop on the keyboard', group: 'System' },
 ];

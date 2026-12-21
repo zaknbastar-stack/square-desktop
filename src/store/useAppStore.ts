@@ -104,6 +104,7 @@ interface AppState {
 
   settingsOpen: boolean;
   queueModalOpen: boolean;
+  nowPlayingOpen: boolean;
   playlistModal: PlaylistModalState;
   addToPlaylistTrack: Track | null;
   shortcutsOpen: boolean;
@@ -142,6 +143,9 @@ interface AppState {
 
   setSettingsOpen: (open: boolean) => void;
   setQueueModalOpen: (open: boolean) => void;
+  openNowPlaying: () => void;
+  closeNowPlaying: () => void;
+  toggleNowPlaying: () => void;
   setShortcutsOpen: (open: boolean) => void;
   openCreatePlaylist: () => void;
   openEditPlaylist: (playlist: Playlist) => void;
@@ -205,6 +209,7 @@ export const useAppStore = create<AppState>()((set, get) => ({
 
   settingsOpen: false,
   queueModalOpen: false,
+  nowPlayingOpen: false,
   playlistModal: null,
   addToPlaylistTrack: null,
   shortcutsOpen: false,
@@ -554,6 +559,9 @@ export const useAppStore = create<AppState>()((set, get) => ({
 
   setSettingsOpen: (open) => set({ settingsOpen: open }),
   setQueueModalOpen: (open) => set({ queueModalOpen: open }),
+  openNowPlaying: () => set({ nowPlayingOpen: true }),
+  closeNowPlaying: () => set({ nowPlayingOpen: false }),
+  toggleNowPlaying: () => set({ nowPlayingOpen: !get().nowPlayingOpen }),
   setShortcutsOpen: (open) => set({ shortcutsOpen: open }),
   openCreatePlaylist: () => set({ playlistModal: { mode: 'create' } }),
   openEditPlaylist: (playlist) => set({ playlistModal: { mode: 'edit', playlist } }),

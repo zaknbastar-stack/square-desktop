@@ -6,10 +6,12 @@ your own authorized Spotify library and YouTube Music search/browsing.
 
 ## Features
 
-- **Lyrics first**: word-level and line-synced lyrics, auto-scroll, fullscreen
-  lyrics, typography controls, translation (20 languages, optional auto-translate),
-  manual lyrics search, LRC/TTML import, LRC export, timestamp editor and plain
-  text fallback.
+- **Lyrics first**: the highest-ranked public result is selected automatically
+  (word-synced, then synced, then plain text; best match score first, with a
+  public-search fallback and no source picker). Word-level and line-synced lyrics,
+  auto-scroll, fullscreen lyrics, typography controls, translation (20 languages,
+  optional auto-translate), manual lyrics search, LRC/TTML import, LRC export,
+  timestamp editor and plain text fallback.
 - **Local library**: add folders or individual files (MP3, FLAC, M4A/MP4, AAC,
   OGG, Opus, WAV, WebM). Reads tags, artwork, embedded lyrics and `.lrc` sidecar
   files. Builds albums, artists and searchable views.
@@ -18,14 +20,22 @@ your own authorized Spotify library and YouTube Music search/browsing.
   30-second previews with an "Open in Spotify" action for full tracks.
 - **YouTube Music**: search songs, albums, artists and playlists and play through
   the official embedded player. No stream extraction or proxies.
-- **Player**: unified queue for all providers, play/pause, previous/next, shuffle,
-  repeat off/all/one, seek, volume, queue editor, recently played history.
+- **Player**: a beautiful, persistent mini-player dock with artwork, title,
+  artist, play/pause, next, scrubbable progress, lyrics, queue and volume. Music
+  keeps playing with the same queue, position and audio engine while you move
+  between Home, Search, Library, Albums, Artists, Playlists, Lyrics and the
+  expanded **Now Playing** screen (large artwork, shuffle, repeat, previous / play
+  / next, scrubbable progress, lyrics pane and queue access). Unified queue for all
+  providers, repeat off/all/one, queue editor and recently played history.
 - **Liked songs and local playlists**: like songs from any provider and build
   local playlists mixing local, Spotify and YouTube Music tracks.
 - **Search**: unified search across local files, Spotify and YouTube Music with
   provider badges, filters, per-provider errors and search history.
 - **Desktop integration**: keyboard shortcuts, Windows media keys, persistent
   settings and a collapsible lyrics panel.
+- **Design**: premium dark look with near-black and charcoal surfaces, frosted
+  glass panels and mini-player dock, Figtree typography, high-quality artwork
+  presentation with hover zoom, and smooth page and hover transitions.
 
 ## Requirements
 

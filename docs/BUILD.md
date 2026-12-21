@@ -39,10 +39,10 @@ needs internet access. The application is not code-signed.
 manual `workflow_dispatch`:
 
 1. `npm install --no-audit --no-fund`
-2. `npm test` (Vitest, frontend helpers and player store)
+2. `npm test` (Vitest: helpers, player and lyrics stores, mini-player and Now Playing component tests)
 3. `npm run build` (TypeScript check + Vite build)
 4. `cargo fmt --check`
-5. `cargo test` (LRC/TTML parser, candidate scoring, entity decoding, LRCLIB parsing, sanitizer)
+5. `cargo test` (LRC/TTML parser, lyrics ranking, candidate scoring, entity decoding, LRCLIB parsing, sanitizer)
 6. `npm run tauri build` (Rust release build, portable exe, NSIS installer)
 7. Stages and uploads artifacts:
    - `square-desktop-windows-x64` → `Square-Desktop-1.0.0-portable.exe` and

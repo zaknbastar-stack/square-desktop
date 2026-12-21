@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Track } from '../lib/types';
 import { usePlayerStore } from './usePlayer';
-import { useAppStore } from './useAppStore';
+import { useAppStore, type View } from './useAppStore';
+import { useLyricsStore } from './useLyricsStore';
 
 const engineMock = vi.hoisted(() => ({
   load: vi.fn(),
@@ -184,6 +185,45 @@ describe('usePlayerStore queue and transport', () => {
     usePlayerStore.getState().togglePlay();
     expect(engineMock.play).toHaveBeenCalled();
     expect(engineMock.load).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the same playback session while navigating every view and opening lyrics', () => {
+    usePlayerStore.getState().playContext([A, B, C], 1);
+    usePlayerStore.setState({ isPlaying: true, currentTimeMs: 42_000 });
+    engineMock.currentTrackId = B.id;
+    engineMock.load.mockClear();
+    engineMock.play.mockClear();
+    engineMock.pause.mockClear();
+    engineMock.seek.mockClear();
+
+    const views: View[] = [
+      { name: 'home' },
+      { name: 'search' },
+      { name: 'library' },
+      { name: 'liked' },
+      { name: 'recent' },
+      { name: 'playlists' },
+      { name: 'albums' },
+      { name: 'artists' },
+      { name: 'collection', kind: 'album', id: 'album-1' },
+      { name: 'collection', kind: 'artist', id: 'artist-1' },
+      { name: 'collection', kind: 'playlist', id: 'playlist-1' },
+    ];
+    for (const view of views) useAppStore.getState().navigate(view);
+
+    // Opening the lyrics panel and the lyrics screen does not touch playback.
+    useAppStore.getState().toggleRightPanel();
+    useLyricsStore.getState().setFullscreen(true);
+    useLyricsStore.getState().setFullscreen(false);
+
+    const state = usePlayerStore.getState();
+    expect(state.queue.map((track) => track.id)).toEqual(['a', 'b', 'c']);
+    expect(state.currentIndex).toBe(1);
+    expect(state.currentTimeMs).toBe(42_000);
+    expect(state.isPlaying).toBe(true);
+    expect(engineMock.load).not.toHaveBeenCalled();
+    expect(engineMock.pause).not.toHaveBeenCalled();
+    expect(engineMock.seek).not.toHaveBeenCalled();
   });
 
   it('applies and persists volume and mute settings', () => {

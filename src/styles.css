@@ -6,13 +6,16 @@
   color-scheme: dark;
   --accent: #1ed760;
   --accent-hover: #3be477;
-  --bg: #000000;
-  --panel: #121212;
-  --panel-2: #181818;
-  --panel-3: #242424;
+  --bg: #07080a;
+  --panel: #101216;
+  --panel-2: #16191e;
+  --panel-3: #1e2228;
+  --glass-border: rgba(255, 255, 255, 0.065);
   --text: #ffffff;
-  --muted: #a7a7a7;
-  --subtle: #727272;
+  --muted: #a9adb5;
+  --subtle: #747a84;
+  /* Height of the persistent mini-player dock (padding + 78px dock). */
+  --mini-player-space: 92px;
 }
 
 * {
@@ -24,17 +27,22 @@ body,
 #root {
   height: 100%;
   margin: 0;
-  background: #000;
+  background: var(--bg);
   color: var(--text);
   overflow: hidden;
 }
 
 body {
-  font-family: 'Figtree Variable', 'Figtree', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  font-family: 'Figtree Variable', 'Figtree', 'Segoe UI Variable', 'Segoe UI', system-ui, -apple-system, sans-serif;
   font-feature-settings: 'ss01' on, 'cv11' on;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
   user-select: none;
+}
+
+::selection {
+  background: rgba(30, 215, 96, 0.32);
+  color: #ffffff;
 }
 
 input,
@@ -56,10 +64,84 @@ textarea:focus-visible,
   outline-offset: 2px;
 }
 
+/* ------------------------------------------------------------------------- */
+/* Premium dark shell                                                        */
+/* ------------------------------------------------------------------------- */
+
+.app-shell {
+  background:
+    radial-gradient(1100px 560px at 6% -12%, rgba(30, 215, 96, 0.1), transparent 60%),
+    radial-gradient(900px 520px at 102% -4%, rgba(96, 165, 250, 0.075), transparent 55%),
+    linear-gradient(180deg, #08090b 0%, #060709 100%);
+}
+
+/* Frosted charcoal surface used for the sidebar, main panel, lyrics panel. */
+.glass-panel {
+  border: 1px solid var(--glass-border);
+  background: linear-gradient(180deg, rgba(22, 25, 30, 0.76) 0%, rgba(13, 15, 18, 0.86) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.045),
+    0 18px 50px rgba(0, 0, 0, 0.35);
+  backdrop-filter: blur(22px) saturate(135%);
+  -webkit-backdrop-filter: blur(22px) saturate(135%);
+}
+
+/* Persistent floating mini-player dock. */
+.mini-dock {
+  border-radius: 20px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: linear-gradient(180deg, rgba(24, 27, 32, 0.84) 0%, rgba(12, 14, 17, 0.92) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 22px 54px rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(26px) saturate(150%);
+  -webkit-backdrop-filter: blur(26px) saturate(150%);
+}
+
+/* Small frosted pill used for icon buttons and header actions. */
+.glass-chip {
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.055);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+.glass-chip:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.surface-card {
+  border: 1px solid rgba(255, 255, 255, 0.055);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.045) 0%, rgba(255, 255, 255, 0.018) 100%);
+}
+
+/* Smooth page transition when the view changes. */
+@keyframes sq-page-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.page-enter {
+  animation: sq-page-in 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* Album artwork zoom on hovered cards and rows. */
+.artwork-img {
+  transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+  will-change: transform;
+}
+.group:hover .artwork-img {
+  transform: scale(1.045);
+}
+
 /* Scrollbars */
 .scroll-thin {
   scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
+  scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
 }
 .scroll-thin::-webkit-scrollbar {
   width: 10px;
@@ -69,13 +151,13 @@ textarea:focus-visible,
   background: transparent;
 }
 .scroll-thin::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.14);
   border-radius: 999px;
   border: 2px solid transparent;
   background-clip: padding-box;
 }
 .scroll-thin::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.3);
+  background: rgba(255, 255, 255, 0.28);
   border: 2px solid transparent;
   background-clip: padding-box;
 }
@@ -122,7 +204,7 @@ textarea:focus-visible,
 /* Responsive card and tile grids driven by the page container width */
 .card-grid {
   display: grid;
-  gap: 12px;
+  gap: 14px;
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 @container page (min-width: 500px) {
@@ -177,7 +259,7 @@ input[type='range'].sq-range {
   -webkit-appearance: none;
   appearance: none;
   width: 100%;
-  height: 12px;
+  height: 14px;
   background: transparent;
   cursor: pointer;
 }
@@ -188,8 +270,8 @@ input[type='range'].sq-range::-webkit-slider-runnable-track {
     to right,
     #ffffff 0%,
     #ffffff var(--fill, 0%),
-    rgba(255, 255, 255, 0.24) var(--fill, 0%),
-    rgba(255, 255, 255, 0.24) 100%
+    rgba(255, 255, 255, 0.2) var(--fill, 0%),
+    rgba(255, 255, 255, 0.2) 100%
   );
 }
 input[type='range'].sq-range:hover::-webkit-slider-runnable-track {
@@ -197,8 +279,8 @@ input[type='range'].sq-range:hover::-webkit-slider-runnable-track {
     to right,
     var(--accent) 0%,
     var(--accent) var(--fill, 0%),
-    rgba(255, 255, 255, 0.3) var(--fill, 0%),
-    rgba(255, 255, 255, 0.3) 100%
+    rgba(255, 255, 255, 0.28) var(--fill, 0%),
+    rgba(255, 255, 255, 0.28) 100%
   );
 }
 input[type='range'].sq-range::-webkit-slider-thumb {
@@ -345,7 +427,7 @@ input[type='range'].sq-range:active::-webkit-slider-thumb {
   }
 }
 .skeleton {
-  background: #242424;
+  background: linear-gradient(180deg, #1d2026, #171a1f);
   animation: sq-pulse 1.4s ease-in-out infinite;
-  border-radius: 6px;
+  border-radius: 8px;
 }

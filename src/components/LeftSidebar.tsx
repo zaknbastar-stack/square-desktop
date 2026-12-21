@@ -19,7 +19,7 @@ type Filter = 'all' | 'playlists' | 'albums' | 'artists';
 
 function BrandMark() {
   return (
-    <div className="flex h-8 w-8 items-center justify-center rounded-[9px] bg-spotify-green shadow-[0_0_18px_rgba(30,215,96,0.25)]">
+    <div className="flex h-9 w-9 items-center justify-center rounded-[11px] bg-gradient-to-br from-spotify-green to-[#14b857] shadow-[0_0_22px_rgba(30,215,96,0.32)] ring-1 ring-white/20">
       <span className="flex items-end gap-[2.5px]">
         <span className="h-2 w-[3px] rounded-sm bg-black" />
         <span className="h-4 w-[3px] rounded-sm bg-black" />
@@ -48,8 +48,8 @@ function SidebarRow({
       type="button"
       onClick={onClick}
       className={cn(
-        'flex w-full items-center gap-3 rounded-md px-2 py-1.5 text-left transition-colors',
-        active ? 'bg-white/[0.12]' : 'hover:bg-white/[0.07]'
+        'flex w-full items-center gap-3 rounded-xl px-2 py-1.5 text-left transition-all duration-200',
+        active ? 'bg-white/[0.09] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]' : 'hover:bg-white/[0.055]'
       )}
     >
       {artwork}
@@ -64,9 +64,9 @@ function SidebarRow({
 function SectionLabel({ children, onSeeAll }: { children: ReactNode; onSeeAll?: () => void }) {
   return (
     <div className="mb-1 mt-4 flex items-center justify-between px-2">
-      <span className="text-[11px] font-bold uppercase tracking-[0.12em] text-spotify-muted">{children}</span>
+      <span className="text-[10.5px] font-bold uppercase tracking-[0.16em] text-spotify-subdued">{children}</span>
       {onSeeAll ? (
-        <button type="button" onClick={onSeeAll} className="text-[11px] font-semibold text-spotify-muted transition hover:text-white hover:underline">
+        <button type="button" onClick={onSeeAll} className="text-[11px] font-semibold text-spotify-muted transition hover:text-spotify-green">
           See all
         </button>
       ) : null}
@@ -122,10 +122,10 @@ export function LeftSidebar() {
   const isView = (name: View['name']) => view.name === name;
 
   return (
-    <aside className="flex h-full w-[264px] shrink-0 flex-col gap-2">
+    <aside className="flex h-full w-[268px] shrink-0 flex-col gap-2.5">
       {/* Navigation */}
-      <div className="rounded-xl bg-[#121212] px-3 pb-3 pt-4">
-        <div className="mb-3 flex items-center gap-2.5 px-2">
+      <div className="glass-panel rounded-2xl px-3 pb-3 pt-4">
+        <div className="mb-3 flex items-center gap-3 px-2">
           <BrandMark />
           <div className="min-w-0">
             <div className="text-[17px] font-extrabold leading-none tracking-tight text-white">Square</div>
@@ -137,30 +137,32 @@ export function LeftSidebar() {
             type="button"
             onClick={() => navigate({ name: 'home' })}
             className={cn(
-              'flex h-10 items-center gap-4 rounded-lg px-3 text-[15px] font-semibold transition-colors',
-              isView('home') ? 'bg-white/[0.12] text-white' : 'text-spotify-muted hover:text-white'
+              'group relative flex h-11 items-center gap-3.5 rounded-xl px-3.5 text-[14.5px] font-semibold tracking-[-0.01em] transition-all duration-200',
+              isView('home') ? 'bg-white/[0.09] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]' : 'text-spotify-muted hover:bg-white/[0.05] hover:text-white'
             )}
           >
-            <House size={20} />
+            {isView('home') ? <span className="absolute left-0 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-r-full bg-spotify-green" /> : null}
+            <House size={19} />
             Home
           </button>
           <button
             type="button"
             onClick={() => navigate({ name: 'search' })}
             className={cn(
-              'flex h-10 items-center gap-4 rounded-lg px-3 text-[15px] font-semibold transition-colors',
-              isView('search') ? 'bg-white/[0.12] text-white' : 'text-spotify-muted hover:text-white'
+              'group relative flex h-11 items-center gap-3.5 rounded-xl px-3.5 text-[14.5px] font-semibold tracking-[-0.01em] transition-all duration-200',
+              isView('search') ? 'bg-white/[0.09] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]' : 'text-spotify-muted hover:bg-white/[0.05] hover:text-white'
             )}
           >
-            <Search size={20} />
+            {isView('search') ? <span className="absolute left-0 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-r-full bg-spotify-green" /> : null}
+            <Search size={19} />
             Search
           </button>
         </nav>
       </div>
 
       {/* Library */}
-      <div className="flex min-h-0 flex-1 flex-col rounded-xl bg-[#121212]">
-        <div className="flex items-center justify-between px-3 pb-1 pt-2.5">
+      <div className="glass-panel flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl">
+        <div className="flex items-center justify-between px-3 pb-1 pt-3">
           <button
             type="button"
             onClick={() => navigate({ name: 'library' })}
@@ -169,7 +171,7 @@ export function LeftSidebar() {
               isView('library') ? 'text-white' : 'text-spotify-muted hover:text-white'
             )}
           >
-            <Library size={20} />
+            <Library size={19} />
             Your Library
             {libraryLoading ? <Spinner size={12} className="text-spotify-muted" /> : null}
           </button>
@@ -190,8 +192,8 @@ export function LeftSidebar() {
               type="button"
               onClick={() => setFilter(item.id)}
               className={cn(
-                'rounded-full px-2.5 py-1 text-[11.5px] font-semibold transition-colors',
-                filter === item.id ? 'bg-white text-black' : 'bg-white/[0.07] text-spotify-muted hover:text-white'
+                'rounded-full px-2.5 py-1 text-[11.5px] font-semibold transition-all duration-200',
+                filter === item.id ? 'bg-white text-black shadow-[0_2px_12px_rgba(255,255,255,0.18)]' : 'bg-white/[0.05] text-spotify-muted hover:bg-white/[0.09] hover:text-white'
               )}
             >
               {item.label}
@@ -320,7 +322,7 @@ export function LeftSidebar() {
             </div>
           ) : null}
 
-          <div className="mt-3 flex items-center gap-2 px-2 text-[10.5px] text-spotify-subdued">
+          <div className="mt-3 flex items-center gap-2 border-t border-white/[0.05] px-2 pt-3 text-[10.5px] text-spotify-subdued">
             <Users size={12} />
             <span>{spotifyStatus?.connected ? 'Spotify library synced' : 'Local + YouTube Music always on'}</span>
           </div>

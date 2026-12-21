@@ -4,16 +4,17 @@ import { artworkSrc } from '../lib/artwork';
 import { cn } from '../lib/format';
 
 export const btnPrimary =
-  'inline-flex items-center justify-center gap-2 rounded-full bg-spotify-green px-5 py-2.5 text-sm font-bold text-black transition hover:bg-spotify-greenBright hover:scale-[1.02] active:scale-[.98] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:scale-100';
+  'inline-flex items-center justify-center gap-2 rounded-full bg-spotify-green px-5 py-2.5 text-sm font-bold tracking-[-0.01em] text-black shadow-[0_8px_24px_rgba(30,215,96,0.22)] transition-all duration-200 hover:bg-spotify-greenBright hover:shadow-[0_10px_30px_rgba(30,215,96,0.3)] hover:scale-[1.02] active:scale-[.98] disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none disabled:hover:scale-100';
 export const btnSecondary =
-  'inline-flex items-center justify-center gap-2 rounded-full border border-white/15 bg-white/[0.06] px-4 py-2 text-sm font-semibold text-white transition hover:border-white/30 hover:bg-white/10 active:scale-[.98] disabled:cursor-not-allowed disabled:opacity-50';
+  'inline-flex items-center justify-center gap-2 rounded-full border border-white/[0.1] bg-white/[0.05] px-4 py-2 text-sm font-semibold text-white/90 backdrop-blur transition-all duration-200 hover:border-white/20 hover:bg-white/[0.09] hover:text-white active:scale-[.98] disabled:cursor-not-allowed disabled:opacity-50';
 export const btnDanger =
-  'inline-flex items-center justify-center gap-2 rounded-full bg-red-500/90 px-5 py-2.5 text-sm font-bold text-white transition hover:bg-red-500 active:scale-[.98] disabled:opacity-50';
+  'inline-flex items-center justify-center gap-2 rounded-full bg-red-500/90 px-5 py-2.5 text-sm font-bold text-white transition-all duration-200 hover:bg-red-500 active:scale-[.98] disabled:opacity-50';
 export const btnGhost =
-  'inline-flex items-center justify-center gap-2 rounded-full px-3 py-2 text-sm font-semibold text-spotify-muted transition hover:bg-white/5 hover:text-white disabled:opacity-40';
+  'inline-flex items-center justify-center gap-2 rounded-full px-3 py-2 text-sm font-semibold text-spotify-muted transition hover:bg-white/[0.06] hover:text-white disabled:opacity-40';
 export const inputClass =
-  'w-full rounded-lg border border-white/10 bg-white/[0.06] px-3.5 py-2.5 text-sm text-white placeholder:text-spotify-subdued transition focus:border-white/30 focus:bg-white/[0.08] focus:outline-none';
-export const cardClass = 'rounded-xl bg-white/[0.04] transition-colors hover:bg-white/[0.08]';
+  'w-full rounded-xl border border-white/[0.08] bg-white/[0.045] px-3.5 py-2.5 text-sm text-white placeholder:text-spotify-subdued transition focus:border-white/25 focus:bg-white/[0.07] focus:outline-none';
+export const cardClass =
+  'rounded-2xl border border-white/[0.05] bg-gradient-to-b from-white/[0.05] to-white/[0.02] transition-all duration-300 hover:border-white/[0.1] hover:from-white/[0.075] hover:to-white/[0.03]';
 
 interface IconButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   label: string;
@@ -30,9 +31,9 @@ export function IconButton({ label, active, size = 'sm', className, children, ty
       aria-label={label}
       title={label}
       className={cn(
-        'inline-flex shrink-0 items-center justify-center rounded-full transition active:scale-95 disabled:pointer-events-none disabled:opacity-35',
+        'inline-flex shrink-0 items-center justify-center rounded-full transition-all duration-150 active:scale-90 disabled:pointer-events-none disabled:opacity-30',
         sizeClass,
-        active ? 'bg-spotify-green/15 text-spotify-green hover:bg-spotify-green/25' : 'text-spotify-muted hover:bg-white/10 hover:text-white',
+        active ? 'bg-spotify-green/15 text-spotify-green hover:bg-spotify-green/20' : 'text-spotify-muted hover:bg-white/[0.08] hover:text-white',
         className
       )}
       {...rest}
@@ -87,14 +88,18 @@ export function Artwork({ item, className = 'h-10 w-10', rounded = 'rounded-md',
   const [from, to] = ART_GRADIENTS[hashString(label) % ART_GRADIENTS.length];
   return (
     <div
-      className={cn('relative flex shrink-0 items-center justify-center overflow-hidden bg-white/[0.06]', rounded, className)}
+      className={cn(
+        'relative flex shrink-0 select-none items-center justify-center overflow-hidden bg-white/[0.05] ring-1 ring-inset ring-white/[0.06]',
+        rounded,
+        className
+      )}
       style={!src || failed ? { background: `linear-gradient(140deg, ${from}, ${to})` } : undefined}
     >
       {src && !failed ? (
         <img
           src={src}
           alt={alt ?? label}
-          className="h-full w-full object-cover"
+          className="artwork-img h-full w-full object-cover"
           loading="lazy"
           draggable={false}
           onError={() => setFailed(true)}
@@ -187,8 +192,8 @@ export function EmptyState({
 }) {
   return (
     <div className={cn('flex flex-col items-center justify-center px-6 py-10 text-center', className)}>
-      {icon ? <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-white/[0.06] text-spotify-muted">{icon}</div> : null}
-      <h3 className="text-lg font-bold text-white">{title}</h3>
+      {icon ? <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border border-white/[0.06] bg-white/[0.04] text-spotify-muted">{icon}</div> : null}
+      <h3 className="text-lg font-bold tracking-[-0.015em] text-white">{title}</h3>
       {description ? <p className="mt-2 max-w-md text-sm leading-relaxed text-spotify-muted">{description}</p> : null}
       {children ? <div className="mt-5 flex flex-wrap items-center justify-center gap-2">{children}</div> : null}
     </div>
@@ -223,7 +228,7 @@ export function SectionHeader({
   return (
     <div className={cn('mb-4 flex items-end justify-between gap-4', className)}>
       <div className="min-w-0">
-        <h2 className="truncate text-[22px] font-extrabold tracking-tight text-white">{title}</h2>
+        <h2 className="truncate text-[24px] font-extrabold tracking-[-0.025em] text-white">{title}</h2>
         {subtitle ? <p className="mt-1 text-sm text-spotify-muted">{subtitle}</p> : null}
       </div>
       {action ? <div className="shrink-0">{action}</div> : null}
@@ -264,7 +269,7 @@ export function Modal({
   if (!open) return null;
   return (
     <div
-      className="animate-fade-in fixed inset-0 z-[80] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
+      className="animate-fade-in fixed inset-0 z-[80] flex items-center justify-center bg-black/70 p-4 backdrop-blur-md"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
@@ -273,7 +278,7 @@ export function Modal({
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className={cn('animate-scale-in flex max-h-[88vh] w-full flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#181818] shadow-popover', widthClass)}
+        className={cn('animate-scale-in flex max-h-[88vh] w-full flex-col overflow-hidden rounded-2xl border border-white/[0.08] bg-[#121417]/95 shadow-popover backdrop-blur-2xl', widthClass)}
       >
         <div className="flex items-start justify-between gap-4 border-b border-white/[0.07] px-6 py-4">
           <div className="min-w-0">

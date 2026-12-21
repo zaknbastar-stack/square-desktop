@@ -4,7 +4,8 @@
 //!   1. user overrides (edits, imports, manual matches)
 //!   2. local `.lrc` sidecar file next to a local track
 //!   3. cached result (including embedded tags saved during library scan)
-//!   4. online providers: AMLL TTML DB (Spotify ID), lrc.red, LRCLIB, then
+//!   4. online providers ranked automatically: AMLL TTML DB (Spotify ID),
+//!      lrc.red and LRCLIB, then the best public search result, then
 //!      Lyrics.ovh as a plain-text fallback
 //!
 //! Only positive results are cached. Misses are never cached so retries and
@@ -378,11 +379,12 @@ async fn lrclib_search_raw(state: &AppState, query: &str) -> Result<Vec<Value>, 
     Ok(value.as_array().cloned().unwrap_or_default())
 }
 
-async fn lrclib_auto(state: &AppState, track: &Track) -> Result<Option<LyricsDoc>, String> {
+async fn lrclib_auto(state: &AppState, track: &Track) -> Result<Option<(LyricsDoc, i32)>, String> {
     match lrclib_get_exact(state, track).await {
         Ok(Some(record)) => {
             if let Some(doc) = doc_from_lrclib_record(&record) {
-                return Ok(Some(doc));
+                // LRCLIB's exact-match endpoint validates title, artist and duration.
+                return Ok(Some((doc, 170)));
             }
         }
         Ok(None) => {}
@@ -428,15 +430,21 @@ async fn lrclib_auto(state: &AppState, track: &Track) -> Result<Option<LyricsDoc
             best = Some((score, doc));
         }
     }
-    Ok(best.map(|(_, doc)| doc))
+    Ok(best.map(|(score, doc)| (doc, score)))
 }
 
 async fn lrclib_auto_wrapper(state: &AppState, track: &Track) -> ProviderOutcome {
     match lrclib_auto(state, track).await {
-        Ok(doc) => ProviderOutcome { doc, error: None },
+        Ok(Some((doc, score))) => ProviderOutcome {
+            doc: Some(doc),
+            error: None,
+            score,
+        },
+        Ok(None) => ProviderOutcome::default(),
         Err(e) => ProviderOutcome {
             doc: None,
             error: Some(e),
+            score: 0,
         },
     }
 }
@@ -580,10 +588,17 @@ async fn amll_auto_wrapper(state: &AppState, track: &Track) -> ProviderOutcome {
         return ProviderOutcome::default();
     };
     match amll_by_spotify(state, spotify_id).await {
-        Ok(doc) => ProviderOutcome { doc, error: None },
+        Ok(Some(doc)) => ProviderOutcome {
+            doc: Some(doc),
+            error: None,
+            // A Spotify-ID lookup is an exact identity match.
+            score: 170,
+        },
+        Ok(None) => ProviderOutcome::default(),
         Err(e) => ProviderOutcome {
             doc: None,
             error: Some(e),
+            score: 0,
         },
     }
 }
@@ -664,7 +679,7 @@ async fn lrcred_ttml(state: &AppState, isrc: &str) -> Result<Option<LyricsDoc>, 
     }
 }
 
-async fn lrcred_auto(state: &AppState, track: &Track) -> Result<Option<LyricsDoc>, String> {
+async fn lrcred_auto(state: &AppState, track: &Track) -> Result<Option<(LyricsDoc, i32)>, String> {
     let query = format!("{} {}", track.title.trim(), primary_artist(&track.artist));
     let hits = lrcred_search_raw(state, &query).await?;
     let mut best: Option<(i32, String)> = None;
@@ -698,18 +713,24 @@ async fn lrcred_auto(state: &AppState, track: &Track) -> Result<Option<LyricsDoc
             best = Some((score, isrc));
         }
     }
-    let Some((_, isrc)) = best else {
+    let Some((score, isrc)) = best else {
         return Ok(None);
     };
-    lrcred_ttml(state, &isrc).await
+    Ok(lrcred_ttml(state, &isrc).await?.map(|doc| (doc, score)))
 }
 
 async fn lrcred_auto_wrapper(state: &AppState, track: &Track) -> ProviderOutcome {
     match lrcred_auto(state, track).await {
-        Ok(doc) => ProviderOutcome { doc, error: None },
+        Ok(Some((doc, score))) => ProviderOutcome {
+            doc: Some(doc),
+            error: None,
+            score,
+        },
+        Ok(None) => ProviderOutcome::default(),
         Err(e) => ProviderOutcome {
             doc: None,
             error: Some(e),
+            score: 0,
         },
     }
 }
@@ -740,6 +761,7 @@ async fn lyrics_ovh_auto(state: &AppState, track: &Track) -> ProviderOutcome {
             return ProviderOutcome {
                 doc: None,
                 error: Some(format!("Could not reach Lyrics.ovh: {e}")),
+                score: 0,
             }
         }
     };
@@ -757,6 +779,7 @@ async fn lyrics_ovh_auto(state: &AppState, track: &Track) -> ProviderOutcome {
         return ProviderOutcome {
             doc: None,
             error: Some(error),
+            score: 0,
         };
     }
     let value: Value = match serde_json::from_str(&text) {
@@ -765,6 +788,7 @@ async fn lyrics_ovh_auto(state: &AppState, track: &Track) -> ProviderOutcome {
             return ProviderOutcome {
                 doc: None,
                 error: Some(format!("Lyrics.ovh returned invalid JSON: {e}")),
+                score: 0,
             }
         }
     };
@@ -782,6 +806,7 @@ async fn lyrics_ovh_auto(state: &AppState, track: &Track) -> ProviderOutcome {
     ProviderOutcome {
         doc: Some(doc),
         error: None,
+        score: 0,
     }
 }
 
@@ -793,6 +818,8 @@ async fn lyrics_ovh_auto(state: &AppState, track: &Track) -> ProviderOutcome {
 struct ProviderOutcome {
     doc: Option<LyricsDoc>,
     error: Option<String>,
+    /// Match confidence for the returned document (higher is better).
+    score: i32,
 }
 
 fn doc_rank(doc: &LyricsDoc) -> u8 {
@@ -807,6 +834,80 @@ fn doc_rank(doc: &LyricsDoc) -> u8 {
     }
 }
 
+/// Picks the highest-ranked document: word-synced beats line-synced, which
+/// beats instrumental and plain text. Ties go to the better match score, then
+/// to the earlier provider (AMLL, lrc.red, LRCLIB).
+fn choose_best_doc(candidates: &[(LyricsDoc, i32)]) -> Option<usize> {
+    let mut best: Option<usize> = None;
+    for (index, (doc, score)) in candidates.iter().enumerate() {
+        let better = match best {
+            Some(current) => {
+                let (best_doc, best_score) = &candidates[current];
+                (doc_rank(doc), *score) > (doc_rank(best_doc), *best_score)
+            }
+            None => true,
+        };
+        if better {
+            best = Some(index);
+        }
+    }
+    best
+}
+
+fn provider_priority(source: &str) -> u8 {
+    match source {
+        "amll" => 3,
+        "lrc.red" => 2,
+        "lrclib" => 1,
+        _ => 0,
+    }
+}
+
+/// Ranks public search results for a track by match confidence, then synced
+/// lyrics, then provider preference. Results that fail the strict title,
+/// artist and duration checks are dropped.
+fn rank_public_candidates(track: &Track, candidates: &[LyricsCandidate]) -> Vec<usize> {
+    let mut ranked: Vec<(usize, i32, u8, u8)> = Vec::new();
+    for (index, candidate) in candidates.iter().enumerate() {
+        let Some(score) = score_candidate(
+            &candidate.title,
+            &candidate.artist,
+            candidate.duration_ms,
+            &track.title,
+            &track.artist,
+            track.duration_ms,
+        ) else {
+            continue;
+        };
+        let synced = if candidate.synced { 1u8 } else { 0u8 };
+        ranked.push((index, score, synced, provider_priority(&candidate.source)));
+    }
+    ranked.sort_by(|a, b| {
+        b.1.cmp(&a.1)
+            .then(b.2.cmp(&a.2))
+            .then(b.3.cmp(&a.3))
+            .then(a.0.cmp(&b.0))
+    });
+    ranked.into_iter().map(|(index, _, _, _)| index).collect()
+}
+
+/// Automatic fallback: when no provider returned a strictly validated result,
+/// use the highest-ranked public search result instead of asking the user.
+async fn public_fallback(state: &AppState, track: &Track) -> Result<Option<LyricsDoc>, String> {
+    let query = format!("{} {}", track.title.trim(), primary_artist(&track.artist));
+    let (candidates, errors) = search_public_candidates(state, &query).await;
+    let ranked = rank_public_candidates(track, &candidates);
+    for index in ranked.into_iter().take(3) {
+        if let Ok(doc) = fetch_candidate(state, &candidates[index].id).await {
+            return Ok(Some(doc));
+        }
+    }
+    if candidates.is_empty() && !errors.is_empty() {
+        return Err(errors.join(" "));
+    }
+    Ok(None)
+}
+
 /// Fetches from the online providers. Returns the chosen document (if any)
 /// and a list of provider errors that did not prevent a result.
 async fn fetch_online(state: &AppState, track: &Track) -> (Option<LyricsDoc>, Vec<String>) {
@@ -816,35 +917,31 @@ async fn fetch_online(state: &AppState, track: &Track) -> (Option<LyricsDoc>, Ve
         lrclib_auto_wrapper(state, track),
     );
     let mut errors: Vec<String> = Vec::new();
-    let mut candidates: Vec<LyricsDoc> = Vec::new();
+    let mut candidates: Vec<(LyricsDoc, i32)> = Vec::new();
     for outcome in [amll, lrcred, lrclib] {
         if let Some(error) = outcome.error {
             errors.push(error);
         }
         if let Some(doc) = outcome.doc {
-            candidates.push(doc);
+            candidates.push((doc, outcome.score));
         }
     }
 
-    // Highest rank wins; ties keep the earlier provider (AMLL, lrc.red, LRCLIB).
-    let mut best_index: Option<usize> = None;
-    for (i, doc) in candidates.iter().enumerate() {
-        let better = match best_index {
-            Some(b) => doc_rank(doc) > doc_rank(&candidates[b]),
-            None => true,
-        };
-        if better {
-            best_index = Some(i);
-        }
+    // Highest-ranked result wins: lyric quality first, then match score,
+    // then provider order (AMLL, lrc.red, LRCLIB).
+    if let Some(index) = choose_best_doc(&candidates) {
+        return (Some(candidates.swap_remove(index).0), errors);
     }
 
-    // A validated candidate always beats the unscoped Lyrics.ovh fallback,
-    // including a scored plain-text LRCLIB result.
-    if let Some(index) = best_index {
-        return (Some(candidates.swap_remove(index)), errors);
+    // Nothing passed the strict checks: automatically select the best public
+    // search result instead of asking the user which source to use.
+    match public_fallback(state, track).await {
+        Ok(Some(doc)) => return (Some(doc), errors),
+        Ok(None) => {}
+        Err(error) => errors.push(error),
     }
 
-    // Nothing matched from the primary providers: try Lyrics.ovh as a last resort.
+    // Nothing matched: try Lyrics.ovh as an unscoped plain-text last resort.
     let ovh = lyrics_ovh_auto(state, track).await;
     if let Some(error) = ovh.error {
         errors.push(error);
@@ -919,20 +1016,16 @@ pub async fn fetch_lyrics(state: &AppState, track: &Track, force: bool) -> Lyric
 // Manual search
 // ---------------------------------------------------------------------------
 
-pub async fn manual_search(
+/// Queries the three public lyrics catalogs and returns their raw candidates
+/// together with any provider errors.
+async fn search_public_candidates(
     state: &AppState,
-    track: &Track,
-    query: Option<String>,
-) -> Result<Vec<LyricsCandidate>, String> {
-    let custom = query
-        .map(|s| s.trim().to_string())
-        .filter(|s| !s.is_empty());
-    let q = custom
-        .unwrap_or_else(|| format!("{} {}", track.title.trim(), primary_artist(&track.artist)));
+    q: &str,
+) -> (Vec<LyricsCandidate>, Vec<String>) {
     let (lrcred_res, amll_res, lrclib_res) = tokio::join!(
-        lrcred_search_raw(state, &q),
-        amll_search_raw(state, &q),
-        lrclib_search_raw(state, &q),
+        lrcred_search_raw(state, q),
+        amll_search_raw(state, q),
+        lrclib_search_raw(state, q),
     );
     let mut candidates: Vec<LyricsCandidate> = Vec::new();
     let mut errors: Vec<String> = Vec::new();
@@ -1048,6 +1141,20 @@ pub async fn manual_search(
         Err(e) => errors.push(e),
     }
 
+    (candidates, errors)
+}
+
+pub async fn manual_search(
+    state: &AppState,
+    track: &Track,
+    query: Option<String>,
+) -> Result<Vec<LyricsCandidate>, String> {
+    let custom = query
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty());
+    let q = custom
+        .unwrap_or_else(|| format!("{} {}", track.title.trim(), primary_artist(&track.artist)));
+    let (candidates, errors) = search_public_candidates(state, &q).await;
     if candidates.is_empty() && !errors.is_empty() {
         return Err(format!("Lyrics search failed. {}", errors.join(" ")));
     }
@@ -1475,6 +1582,96 @@ pub async fn translate_lyrics(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::models::{LyricLine, LyricWord};
+
+    fn doc_with(synced: bool, word_synced: bool, source: &str) -> LyricsDoc {
+        let lines = if word_synced {
+            vec![LyricLine {
+                start_ms: Some(0),
+                end_ms: Some(1000),
+                text: "Hello".to_string(),
+                words: vec![LyricWord {
+                    start_ms: 0,
+                    end_ms: 1000,
+                    text: "Hello".to_string(),
+                }],
+                translation: None,
+                is_background: false,
+            }]
+        } else {
+            Vec::new()
+        };
+        let mut doc = LyricsDoc::new(lines, synced, source, source, "provider");
+        doc.word_synced = word_synced;
+        doc
+    }
+
+    #[test]
+    fn best_online_doc_prefers_quality_then_score() {
+        let plain = doc_with(false, false, "lrclib");
+        let synced_low = doc_with(true, false, "lrclib");
+        let synced_high = doc_with(true, false, "lrc.red");
+        let word = doc_with(true, true, "amll");
+
+        // Line-synced lyrics beat plain text even with a lower match score.
+        let candidates = vec![(plain.clone(), 170), (synced_low.clone(), 140)];
+        assert_eq!(choose_best_doc(&candidates), Some(1));
+
+        // Between two line-synced results, the better match score wins.
+        let candidates = vec![(synced_low.clone(), 145), (synced_high.clone(), 160)];
+        assert_eq!(choose_best_doc(&candidates), Some(1));
+
+        // Equal quality and score keep the earlier provider.
+        let candidates = vec![(synced_high.clone(), 160), (synced_low.clone(), 160)];
+        assert_eq!(choose_best_doc(&candidates), Some(0));
+
+        // Word-synced lyrics rank above line-synced lyrics.
+        let candidates = vec![(synced_high.clone(), 170), (word.clone(), 140)];
+        assert_eq!(choose_best_doc(&candidates), Some(1));
+
+        assert_eq!(choose_best_doc(&[]), None);
+    }
+
+    #[test]
+    fn public_candidates_are_ranked_by_match() {
+        let track = Track {
+            title: "Hello".to_string(),
+            artist: "Adele".to_string(),
+            duration_ms: 295_502,
+            ..Track::empty()
+        };
+        let candidate =
+            |id: &str, title: &str, artist: &str, duration_ms: i64, synced: bool, source: &str| {
+                LyricsCandidate {
+                    id: id.to_string(),
+                    title: title.to_string(),
+                    artist: artist.to_string(),
+                    album: String::new(),
+                    duration_ms,
+                    synced,
+                    source: source.to_string(),
+                }
+            };
+        let candidates = vec![
+            candidate("a", "Hello", "Adele", 295_500, false, "lrclib"),
+            candidate("b", "Hello (Remastered)", "Adele", 288_000, true, "amll"),
+            candidate("c", "Hello", "Adele", 295_502, true, "lrclib"),
+            candidate("d", "Hello", "Hello Adele Tribute", 295_500, true, "lrclib"),
+            candidate(
+                "e",
+                "Set Fire to the Rain",
+                "Adele",
+                241_000,
+                true,
+                "lrc.red",
+            ),
+        ];
+        let ranked = rank_public_candidates(&track, &candidates);
+        assert_eq!(ranked.first().copied(), Some(2));
+        assert_eq!(ranked.len(), 3);
+        assert!(!ranked.contains(&3));
+        assert!(!ranked.contains(&4));
+    }
 
     #[test]
     fn candidate_scoring_is_strict() {

@@ -3,9 +3,10 @@
 ## Goals
 
 Square Desktop is a native Windows music player. Spotify Desktop is the visual and
-interaction reference: black window, three columns, rounded dark panels, green
-accent, dense track rows, left navigation and a persistent bottom player. Lyrics
-are a first-class feature, not a side panel added at the end.
+interaction reference: near-black window, charcoal glass panels, green accent,
+dense track rows, left navigation, a persistent mini-player dock and an expanded
+Now Playing screen. Lyrics are a first-class feature, not a side panel added at
+the end.
 
 ## Stack
 
@@ -25,7 +26,9 @@ are a first-class feature, not a side panel added at the end.
 | WebView2 (React + TypeScript)                                 |
 |  App                                                          |
 |   LeftSidebar | Main view (TopBar + page) | LyricsPanel       |
-|   PlayerBar (persistent)                                      |
+|   PlayerBar (persistent mini-player, always mounted)          |
+|   NowPlaying (expanded player, above shell, below mini-player)|
+|   FullscreenLyrics and modals (overlays)                      |
 |  Stores: useAppStore, usePlayer, useLyricsStore (Zustand)     |
 |  playbackEngine: HTMLAudioElement + hidden YouTube iframe     |
 +--------------------------- IPC (invoke / events) -------------+
@@ -71,6 +74,12 @@ The engine reports time, play/pause state, duration and errors to the player
 store. Play history is recorded when playback actually starts. Windows media keys
 are captured by a Rust low-level keyboard hook and emitted to the frontend as the
 `media-key` event (`playpause`, `next`, `previous`, `stop`).
+
+The engine lives outside the React page tree and `PlayerBar` is mounted once by
+`App`, outside the page switch. Navigating between Home, Search, Library, Likes,
+Recently Played, Playlists, Albums, Artists, collections, lyrics and the Now
+Playing screen never unmounts the engine or the player store, so the same session,
+queue, position and audio engine continue without interruption.
 
 ## SQLite schema
 
@@ -132,8 +141,16 @@ type LyricsDoc = {
      (within 4 s bonus, 10 s maximum, threshold 130). Bracketed or dash qualifiers
      such as "(Remastered)" are ignored for title matching; tribute/covers by a
      different primary artist are rejected.
-   - The best rank wins: word-synced > synchronized/instrumental > plain.
-5. **Lyrics.ovh** plain text is tried only when no validated candidate exists.
+   - The highest-ranked result is selected automatically, without asking the user
+     for a source: lyric quality first (word-synced > synchronized/instrumental >
+     plain), then the match score, then provider order (AMLL, lrc.red, LRCLIB).
+     AMLL's Spotify-ID lookup and LRCLIB's exact endpoint carry the top score.
+5. **Public search fallback**: when no provider returned a strictly validated
+   result, the same public catalogs are searched automatically and the best-scoring
+   synced candidate is used. Users are never asked to choose a lyrics source.
+6. **Lyrics.ovh** plain text is tried only when no validated or ranked candidate
+   exists. If nothing suitable is available, the missing state offers manual
+   search, file import and retry.
 
 Only positive results are cached. Misses are not cached, so retries and manual
 searches stay useful. A missing result shows an explanatory state, never generated
@@ -151,7 +168,9 @@ lyrics.
 - Translation via MyMemory (`langpair=Autodetect|<lang>`) with HTML entity
   decoding, 20 target languages, 80-line / 480-character limits, and SQLite cache
   per track and language. Partial results are not cached. Optional auto-translate.
-- Manual lyrics search (LRCLIB), LRC/TTML import, LRC export (enhanced LRC with
+- Automatic selection of the highest-ranked public result, with a public-search
+  fallback and no source picker.
+- Manual lyrics search (lrc.red, AMLL TTML DB and LRCLIB), LRC/TTML import, LRC export (enhanced LRC with
   word tags when available), plain-text fallback, instrumental state.
 - Timestamp editor: edit text and times, set a timestamp from current playback,
   add/delete rows, shift all timestamps, sort, validation, save as an override
@@ -210,7 +229,8 @@ src/
   lib/          api wrappers, playback engine, artwork, shortcuts, format helpers
   store/        useAppStore (navigation, library, search, modals), usePlayer,
                 useLyricsStore
-  components/   ui, TopBar, LeftSidebar, PlayerBar, TrackList, Cards
+  components/   ui, TopBar, LeftSidebar, PlayerBar (mini-player), NowPlaying,
+                TrackList, Cards
     lyrics/     LyricsPanel, FullscreenLyrics, LyricsContent, LyricsView,
                 LyricsStylePopover, TranslationControls, search/edit modals
     modals/     SettingsModal, PlaylistModal, AddToPlaylistModal, QueueModal,
@@ -225,6 +245,21 @@ auto-translation, handles keyboard shortcuts (Space, Shift+Arrow, Arrow seek, M,
 R, L, F, `/`, Ctrl+K, Ctrl+, `?`, Esc) and listens for `media-key` events. The
 right lyrics panel is persistent and collapsible; fullscreen lyrics is an overlay;
 modals layer above it.
+
+The persistent mini-player (`PlayerBar.tsx`) shows artwork, title, artist,
+play/pause, previous/next, a scrubbable progress bar and quick access to lyrics,
+queue, volume and the expanded player. It sits in the `app-shell` layout below the
+page area and stays mounted across every navigation. The expanded player
+(`NowPlaying.tsx`, opened from the mini-player artwork or expand button, or closed
+with Esc) covers the shell above the dock and provides large artwork, shuffle,
+repeat, previous/play/next, a scrubbable progress bar, volume, an in-screen lyrics
+pane and the queue dialog. The dock remains visible below it, and both screens use
+the same player, lyrics and app stores as the rest of the app.
+
+The visual system is defined in `styles.css` (`app-shell`, `glass-panel`,
+`mini-dock`, `glass-chip`, `page-enter`) with Tailwind tokens in
+`tailwind.config.js`: near-black and charcoal surfaces, subtle frosted glass,
+Figtree typography, artwork zoom on hover and short page transitions.
 
 ## Error handling
 
